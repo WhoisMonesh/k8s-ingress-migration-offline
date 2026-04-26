@@ -7,9 +7,9 @@ echo "=== Pulling Container Images for Offline Migration ==="
 echo ""
 
 IMAGES=(
-    "envoy-gateway/envoy-gateway:v1.8.0-rc.0"
+    "envoyproxy/gateway:v1.8.0-rc.0"
     "redis:7.2-alpine"
-    "nginx/nginx-gateway-fabric:1.4.0"
+    "ghcr.io/nginx/nginx-gateway-fabric:nightly"
     "prom/prometheus:v2.45.0"
     "grafana/grafana:10.0.0"
 )
@@ -17,7 +17,7 @@ IMAGES=(
 for image in "${IMAGES[@]}"; do
     echo "Pulling: $image"
     docker pull "$image"
-    echo "  ✓ Pulled: $image"
+    echo "  OK Pulled: $image"
     echo ""
 done
 

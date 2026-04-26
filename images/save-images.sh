@@ -9,21 +9,20 @@ echo ""
 mkdir -p saved
 
 IMAGES=(
-    "envoy-gateway/envoy-gateway:v1.8.0-rc.0"
+    "envoyproxy/gateway:v1.8.0-rc.0"
     "redis:7.2-alpine"
-    "nginx/nginx-gateway-fabric:1.4.0"
+    "ghcr.io/nginx/nginx-gateway-fabric:nightly"
     "prom/prometheus:v2.45.0"
     "grafana/grafana:10.0.0"
 )
 
 for image in "${IMAGES[@]}"; do
-    # Create safe filename
     safe_name=$(echo "$image" | tr ':/' '-')
     tar_file="saved/${safe_name}.tar"
 
     echo "Saving: $image -> $tar_file"
     docker save -o "$tar_file" "$image"
-    echo "  ✓ Saved: $tar_file"
+    echo "  OK Saved: $tar_file"
     echo ""
 done
 
