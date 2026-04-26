@@ -1,0 +1,18 @@
+# ReferenceGrant - allows frontend namespace to reference backend-service
+# This MUST be in the TARGET namespace (backend), not the source namespace (frontend)
+apiVersion: gateway.networking.k8s.io/v1
+kind: ReferenceGrant
+metadata:
+  name: allow-frontend-to-backend
+  namespace: backend
+spec:
+  # Which HTTPRoutes can reference the backend
+  from:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    namespace: frontend
+  # What can be referenced
+  to:
+  - group: ""
+    kind: Service
+    name: backend-service

@@ -1,0 +1,33 @@
+# images-list.txt - Required container images for offline migration
+
+# Envoy Gateway - Primary Gateway API implementation
+envoy-gateway/envoy-gateway:v1.8.0-rc.0
+
+# Redis - Optional metrics backend
+redis:7.2-alpine
+
+# Gateway API CRDs (embedded in envoy-gateway image)
+# No separate image needed - included in envoy-gateway
+
+# For NGINX Gateway Fabric (alternative controller)
+nginx/nginx-gateway-fabric:1.4.0
+
+# Optional: Metrics collection
+prom/prometheus:v2.45.0
+grafana/grafana:10.0.0
+
+# To pull these images on an online machine:
+# docker pull envoy-gateway/envoy-gateway:v1.8.0-rc.0
+# docker pull redis:7.2-alpine
+# docker pull nginx/nginx-gateway-fabric:1.4.0
+# docker pull prom/prometheus:v2.45.0
+# docker pull grafana/grafana:10.0.0
+
+# To save images for offline transfer:
+# docker save -o envoy-gateway.tar envoy-gateway/envoy-gateway:v1.8.0-rc.0
+# docker save -o redis.tar redis:7.2-alpine
+
+# Use the provided scripts:
+# ./pull-images.sh - Pull all required images
+# ./save-images.sh - Save images to tar files
+# ./load-images.sh - Load images from tar files

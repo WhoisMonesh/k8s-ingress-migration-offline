@@ -1,0 +1,198 @@
+# Converted HTTPRoute - Gateway API equivalent of the sample Ingress
+# This is the result of converting 04-sample-ingress.yaml using ingress2gateway
+
+---
+# Gateway resource - defines the gateway listners and TLS
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: my-app-gateway
+  namespace: gateway-system
+spec:
+  gatewayClassName: envoy-gateway
+  listeners:
+  # HTTPS listener for my-app.example.com
+  - name: https-my-app
+    hostname: my-app.example.com
+    port: 443
+    protocol: HTTPS
+    tls:
+      certificateRefs:
+      - name: my-app-tls
+        namespace: default
+    allowedRoutes:
+      namespaces:
+        from: Same
+  # HTTP listener with redirect to HTTPS
+  - name: http-redirect-my-app
+    hostname: my-app.example.com
+    port: 80
+    protocol: HTTP
+    allowedRoutes:
+      namespaces:
+        from: Same
+
+---
+# HTTP redirect - redirect all HTTP to HTTPS
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: my-app-http-redirect
+  namespace: default
+spec:
+  parentRefs:
+  - name: my-app-gateway
+    namespace: gateway-system
+    sectionName: http-redirect-my-app
+  hostnames:
+  - my-app.example.com
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /
+    filters:
+    - type: RequestRedirect
+      requestRedirect:
+        scheme: https
+        statusCode: 301
+
+---
+# HTTPRoute for API - with path rewriting
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: my-app-api-route
+  namespace: default
+spec:
+  parentRefs:
+  - name: my-app-gateway
+    namespace: gateway-system
+    sectionName: https-my-app
+  hostnames:
+  - my-app.example.com
+  rules:
+  # API paths with rewrite
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /v1
+    filters:
+    - type: URLRewrite
+      urlRewrite:
+        path:
+          type: ReplacePrefixMatch
+          replacePrefixMatch: /api
+    backendRefs:
+    - name: my-app-api
+      port: 80
+
+---
+# HTTPRoute for static files
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: my-app-static-route
+  namespace: default
+spec:
+  parentRefs:
+  - name: my-app-gateway
+    namespace: gateway-system
+    sectionName: https-my-app
+  hostnames:
+  - my-app.example.com
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /static
+    backendRefs:
+    - name: my-app-static
+      port: 80
+
+---
+# HTTPRoute for health check
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: my-app-health-route
+  namespace: default
+spec:
+  parentRefs:
+  - name: my-app-gateway
+    namespace: gateway-system
+    sectionName: https-my-app
+  hostnames:
+  - my-app.example.com
+  rules:
+  - matches:
+    - path:
+        type: Exact
+        value: /healthz
+    backendRefs:
+    - name: my-app-api
+      port: 80
+
+---
+# Canary HTTPRoute - note: in Gateway API, canary is handled via weights in a single HTTPRoute
+# This example shows how to add canary weights to the main route
+# See 07-canary-deployment.yaml for weighted canary example
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: my-app-canary-route
+  namespace: default
+spec:
+  parentRefs:
+  - name: my-app-gateway
+    namespace: gateway-system
+    sectionName: https-my-app
+  hostnames:
+  - my-app.example.com
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /
+    backendRefs:
+    # Stable version - 90%
+    - name: my-app-api
+      port: 80
+      weight: 90
+    # Canary version - 10%
+    - name: my-app-canary
+      port: 80
+      weight: 10
+
+---
+# ReferenceGrant - needed if canary service is in different namespace
+apiVersion: gateway.networking.k8s.io/v1
+kind: ReferenceGrant
+metadata:
+  name: my-app-canary-reference
+  namespace: default
+spec:
+  from:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    namespace: default
+  to:
+  - group: ""
+    kind: Service
+    name: my-app-canary
+
+# NOTE: If my-app-canary is in a different namespace, create ReferenceGrant in that namespace:
+# apiVersion: gateway.networking.k8s.io/v1
+# kind: ReferenceGrant
+# metadata:
+#   name: allow-default-to-canary
+#   namespace: canary-namespace
+# spec:
+#   from:
+#   - group: gateway.networking.k8s.io
+#     kind: HTTPRoute
+#     namespace: default
+#   to:
+#   - group: ""
+#     kind: Service
+#     name: my-app-canary

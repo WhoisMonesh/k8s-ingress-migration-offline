@@ -1,0 +1,178 @@
+# Canary Deployment with Weighted Traffic Splitting
+# This demonstrates progressive canary rollout using Gateway API weights
+
+---
+# Canary HTTPRoute - starting with 10% canary traffic
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: my-app-canary
+  namespace: default
+  labels:
+    app: my-app
+    version: canary
+spec:
+  parentRefs:
+  - name: my-app-gateway
+    namespace: gateway-system
+  hostnames:
+  - my-app.example.com
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /
+    backendRefs:
+    # Stable version - receives 90% of traffic
+    - name: my-app-v1
+      port: 8080
+      weight: 90
+    # Canary version - receives 10% of traffic
+    - name: my-app-v2
+      port: 8080
+      weight: 10
+
+---
+# Canary Deployment Manifest for the new version
+# Apply this before updating the HTTPRoute weights
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: my-app-v2
+  namespace: default
+  labels:
+    app: my-app
+    version: v2
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: my-app
+      version: v2
+  template:
+    metadata:
+      labels:
+        app: my-app
+        version: v2
+    spec:
+      containers:
+      - name: my-app
+        image: my-app:v2
+        ports:
+        - containerPort: 8080
+        env:
+        - name: VERSION
+          value: "v2"
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+        readinessProbe:
+          httpGet:
+            path: /ready
+            port: 8080
+
+---
+# Canary Service - routes to v2 pods
+apiVersion: v1
+kind: Service
+metadata:
+  name: my-app-v2
+  namespace: default
+  labels:
+    app: my-app
+spec:
+  selector:
+    app: my-app
+    version: v2
+  ports:
+  - name: http
+    port: 8080
+    targetPort: 8080
+
+---
+# Stable Service (if not already exists) - routes to v1 pods
+apiVersion: v1
+kind: Service
+metadata:
+  name: my-app-v1
+  namespace: default
+  labels:
+    app: my-app
+spec:
+  selector:
+    app: my-app
+    version: v1
+  ports:
+  - name: http
+    port: 8080
+    targetPort: 8080
+
+---
+# Stable Deployment (if not already exists) - existing v1 deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: my-app-v1
+  namespace: default
+  labels:
+    app: my-app
+    version: v1
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: my-app
+      version: v1
+  template:
+    metadata:
+      labels:
+        app: my-app
+        version: v1
+    spec:
+      containers:
+      - name: my-app
+        image: my-app:v1
+        ports:
+        - containerPort: 8080
+        env:
+        - name: VERSION
+          value: "v1"
+
+---
+# Script to increment canary weight (save as increment-canary.sh)
+#!/bin/bash
+# Usage: ./increment-canary.sh [new-weight]
+# Example: ./increment-canary.sh 25
+
+NEW_WEIGHT=${1:-10}
+NAMESPACE="default"
+ROUTE_NAME="my-app-canary"
+
+echo "Updating canary weight to ${NEW_WEIGHT}%..."
+
+kubectl patch httproute ${ROUTE_NAME} -n ${NAMESPACE} \
+  --type=json \
+  -p='[
+    {"op": "replace", "path": "/spec/rules/0/backendRefs/1/weight", "value": '$NEW_WEIGHT'},
+    {"op": "replace", "path": "/spec/rules/0/backendRefs/0/weight", "value": '$((100 - NEW_WEIGHT))'}
+  ]'
+
+echo "Canary weight updated to ${NEW_WEIGHT}%"
+echo "Stable: $((100 - NEW_WEIGHT))%, Canary: ${NEW_WEIGHT}%"
+
+---
+# Script to rollback canary (save as rollback-canary.sh)
+#!/bin/bash
+
+echo "Rolling back canary to 0%..."
+
+kubectl patch httproute my-app-canary -n default \
+  --type=json \
+  -p='[
+    {"op": "replace", "path": "/spec/rules/0/backendRefs/0/weight", "value": 100},
+    {"op": "replace", "path": "/spec/rules/0/backendRefs/1/weight", "value": 0}
+  ]'
+
+echo "All traffic routed to stable version"
+echo "To remove canary deployment, run: kubectl delete -f my-app-v2-deployment.yaml"

@@ -1,0 +1,25 @@
+# Canary HTTPRoute - 10% canary, 90% stable
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: my-app-canary
+  namespace: default
+spec:
+  parentRefs:
+  - name: my-gateway
+  hostnames:
+  - my-app.example.com
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /
+    backendRefs:
+    # Stable version - 90% of traffic
+    - name: my-app-v1
+      port: 8080
+      weight: 90
+    # Canary version - 10% of traffic
+    - name: my-app-v2
+      port: 8080
+      weight: 10

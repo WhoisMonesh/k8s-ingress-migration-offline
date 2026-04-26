@@ -1,0 +1,164 @@
+# Gateway API v1.5.0 Standard Installation Manifest
+# This file contains all stable CRDs for Gateway API
+# Use: kubectl apply -f standard-install.yaml
+
+# NOTE: This is a template/stub file for offline use.
+# In a real offline deployment, you would download the actual CRDs
+# from https://github.com/kubernetes-sigs/gateway-api/releases/tag/v1.5.0
+# and include the full CRD definitions here.
+
+# For offline installation, you need the actual CRD YAML files.
+# Download these files on an online machine and transfer to air-gapped environment:
+
+# 1. standard-install.yaml from:
+#    https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.5.0/standard-install.yaml
+
+# 2. Save as: gateway-api-crds/standard-install.yaml
+
+---
+# Gateway API Version Information
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gateway-api
+  labels:
+    gateway.networking.k8s.io/purpose: infrastructure
+---
+# Gateway API CRD Definitions would be here
+# The actual CRD YAML content should be downloaded from the official release
+# and stored in this file for offline use.
+
+# To download for offline use, run these commands on an online machine:
+# curl -sL https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.5.0/standard-install.yaml -o standard-install.yaml
+
+# CRDs included in standard-install.yaml:
+# - gatewayclasses.gateway.networking.k8s.io
+# - gateways.gateway.networking.k8s.io
+# - httproutes.gateway.networking.k8s.io
+# - tcproutes.gateway.networking.k8s.io
+# - udproutes.gateway.networking.k8s.io
+# - tlsroutes.gateway.networking.k8s.io
+# - grpcroutes.gateway.networking.k8s.io
+
+# To complete offline setup:
+# 1. Download the actual CRD manifests from the URL above
+# 2. Replace this placeholder with the actual CRD content
+# 3. Use kubectl apply -f standard-install.yaml in the air-gapped environment
+
+---
+# Placeholder for GatewayClass CRD
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    gateway.networking.k8s.io/version: v1.5.0
+  creationTimestamp: null
+  name: gatewayclasses.gateway.networking.k8s.io
+spec:
+  group: gateway.networking.k8s.io
+  names:
+    categories:
+    - gateway
+    kind: GatewayClass
+    listKind: GatewayClassList
+    plural: gatewayclasses
+    shortNames:
+    - gc
+    singular: gatewayclass
+  scope: Cluster
+  versions:
+  - name: v1
+    served: true
+    storage: true
+    subresources:
+      status: {}
+status:
+  acceptedNames:
+    categories:
+    - gateway
+    kind: GatewayClass
+    listKind: GatewayClassList
+    plural: gatewayclasses
+    shortNames:
+    - gc
+    singular: gatewayclass
+  conditions: null
+  storedVersions: null
+---
+# Placeholder for Gateway CRD
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    gateway.networking.k8s.io/version: v1.5.0
+  creationTimestamp: null
+  name: gateways.gateway.networking.k8s.io
+spec:
+  group: gateway.networking.k8s.io
+  names:
+    categories:
+    - gateway
+    kind: Gateway
+    listKind: GatewayList
+    plural: gateways
+    shortNames:
+    - gtw
+    singular: gateway
+  scope: Namespaced
+  versions:
+  - name: v1
+    served: true
+    storage: true
+    subresources:
+      status: {}
+status:
+  acceptedNames:
+    categories:
+    - gateway
+    kind: Gateway
+    listKind: GatewayList
+    plural: gateways
+    shortNames:
+    - gtw
+    singular: gateway
+  conditions: null
+  storedVersions: null
+---
+# Placeholder for HTTPRoute CRD
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    gateway.networking.k8s.io/version: v1.5.0
+  creationTimestamp: null
+  name: httproutes.gateway.networking.k8s.io
+spec:
+  group: gateway.networking.k8s.io
+  names:
+    categories:
+    - gateway-api
+    kind: HTTPRoute
+    listKind: HTTPRouteList
+    plural: httproutes
+    shortNames:
+    - hr
+    singular: httproute
+  scope: Namespaced
+  versions:
+  - name: v1
+    served: true
+    storage: true
+    subresources:
+      status: {}
+status:
+  acceptedNames:
+    categories:
+    - gateway-api
+    kind: HTTPRoute
+    listKind: HTTPRouteList
+    plural: httproutes
+    shortNames:
+    - hr
+    singular: httproute
+  conditions: null
+  storedVersions: null

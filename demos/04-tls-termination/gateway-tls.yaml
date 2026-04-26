@@ -1,0 +1,23 @@
+# Gateway with TLS termination
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: tls-gateway
+  namespace: default
+spec:
+  gatewayClassName: envoy-gateway
+  listeners:
+  # HTTPS listener - terminates TLS
+  - name: https
+    hostname: tls.example.com
+    port: 443
+    protocol: HTTPS
+    tls:
+      certificateRefs:
+      - name: tls-secret
+        kind: Secret
+  # HTTP listener - redirects to HTTPS
+  - name: http
+    hostname: tls.example.com
+    port: 80
+    protocol: HTTP

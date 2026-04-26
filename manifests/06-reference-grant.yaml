@@ -1,0 +1,70 @@
+# ReferenceGrant - Cross-namespace routing permission
+# This allows HTTPRoutes in one namespace to reference Services in another
+
+apiVersion: gateway.networking.k8s.io/v1
+kind: ReferenceGrant
+metadata:
+  name: allow-frontend-to-backend
+  # Namespace where the backend service lives
+  namespace: backend
+spec:
+  # Which HTTPRoutes are allowed to reference
+  from:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    # Namespace of the HTTPRoute (frontend namespace in this case)
+    namespace: frontend
+  # What can be referenced
+  to:
+  - group: ""
+    kind: Service
+    name: backend-service
+    # Optional: restrict to specific ports
+    # port: 8080
+
+---
+# Example: Allow multiple routes from different namespaces
+apiVersion: gateway.networking.k8s.io/v1
+kind: ReferenceGrant
+metadata:
+  name: allow-multiple-namespaces
+  namespace: shared-services
+spec:
+  from:
+  # Allow from team-a namespace
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    namespace: team-a
+  # Allow from team-b namespace
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    namespace: team-b
+  # Allow from any namespace (use with caution)
+  # - group: gateway.networking.k8s.io
+  #   kind: HTTPRoute
+  to:
+  - group: ""
+    kind: Service
+    name: shared-database
+  - group: ""
+    kind: Service
+    name: shared-cache
+
+---
+# Example: Allow referencing a specific port only
+apiVersion: gateway.networking.k8s.io/v1
+kind: ReferenceGrant
+metadata:
+  name: allow-api-port-only
+  namespace: api-services
+spec:
+  from:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    namespace: default
+  to:
+  - group: ""
+    kind: Service
+    name: api-service
+    port: 8080
+    # Only port 8080 can be referenced, not other ports on the same service

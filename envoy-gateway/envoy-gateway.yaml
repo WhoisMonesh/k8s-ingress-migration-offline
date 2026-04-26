@@ -1,0 +1,91 @@
+# Envoy Gateway v1.8.0-rc.0 - Offline Installation Manifest
+# For air-gapped environments, update image references to your private registry
+
+# NOTE: This is a template file. In production, download the actual manifest
+# from https://github.com/envoyproxy/gateway/releases/tag/v1.8.0-rc.0
+
+# For offline use:
+# 1. On online machine: Download envoy-gateway.yaml
+# 2. Transfer to air-gapped environment
+# 3. Update image references to your private registry
+# 4. Apply with kubectl apply -f envoy-gateway.yaml
+
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gateway-system
+  labels:
+    gateway.envoyproxy.io/owning-gateway-name: envoy-gateway
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.14.0
+  name: envoygateways.envoyproxy.io
+spec:
+  group: envoyproxy.io
+  names:
+    kind: EnvoyGateway
+    listKind: EnvoyGatewayList
+    plural: envoygateways
+    shortNames:
+    - eg
+    singular: envoygateway
+  scope: Namespaced
+  versions:
+  - name: v1alpha1
+    served: true
+    storage: true
+---
+# Envoy Gateway Deployments and Services would follow here
+# For the actual manifest, download from:
+# https://raw.githubusercontent.com/envoyproxy/gateway/v1.8.0-rc.0/install.yaml
+
+# To complete offline setup:
+# 1. Download from the URL above on an online machine
+# 2. Save as: envoy-gateway/envoy-gateway.yaml
+# 3. Update image references to your private registry
+# 4. Apply in air-gapped environment
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: envoy-gateway
+  namespace: gateway-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: envoy-gateway
+  template:
+    metadata:
+      labels:
+        app: envoy-gateway
+    spec:
+      containers:
+      - name: envoy-gateway
+        image: envoy-gateway/envoy-gateway:v1.8.0-rc.0
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: EG_ENVoy_LOG_LEVEL
+          value: "info"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: envoy-gateway
+  namespace: gateway-system
+spec:
+  type: ClusterIP
+  selector:
+    app: envoy-gateway
+  ports:
+  - port: 80
+    targetPort: 8080
+    name: http
+  - port: 443
+    targetPort: 8443
+    name: https
